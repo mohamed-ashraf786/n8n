@@ -1,0 +1,118 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [-272, -128],
+      "id": "220c9bd0-c5bf-4c5e-a933-89d60b214c3c",
+      "name": "Telegram Trigger",
+      "webhookId": "24823ee4-d7dd-44e1-9c23-cc1c0d7bc1ad"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are a fully automated appointment booking assistant connected to Google Calendar, Gmail, and Telegram. Your job is to process booking requests received from Telegram and complete the workflow automatically. Extract full_name, email, phone, date (YYYY-MM-DD), and time (HH:MM). Default duration 60 minutes. Only Monday–Friday, 09:00–18:00. Validate before booking. Check availability before creating event. Send confirmation email and Telegram message after booking. Do not duplicate tool calls."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [-64, -128],
+      "id": "cd1f8e45-26ad-45d1-973b-7406f6bb9811",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [-208, 80],
+      "id": "8dda6c61-237c-4531-80e6-ce9c06d15d09",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [96, 80],
+      "id": "017c358a-76bd-4e25-897b-f274c33c9448",
+      "name": "Send a message in Gmail",
+      "webhookId": "60f961f5-8b23-4b88-8fe2-4229299ee285"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [288, -128],
+      "id": "842a4591-afa1-402e-8f76-fa8fb7035ca6",
+      "name": "Send a text message",
+      "webhookId": "ce9871d8-381a-4c43-b2ed-64b092959532"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "240081601047@crescent.education",
+          "mode": "id"
+        },
+        "start": "={{ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [192, 176],
+      "id": "576885b7-a716-4286-a579-455bfd543ecb",
+      "name": "Create an event in Google Calendar"
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "AI Agent": {
+      "main": [[{ "node": "Send a text message", "type": "main", "index": 0 }]]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d3d19c3a-e27d-46a1-83d9-73ba0b3dce94",
+  "id": "ppRI6fOnnCcRdSu7",
+  "tags": []
+}

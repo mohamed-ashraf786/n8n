@@ -1,0 +1,102 @@
+{
+  "name": "Text File AI Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "filePath": "/data/input.txt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        0
+      ],
+      "id": "read-file",
+      "name": "Read Text File"
+    },
+    {
+      "parameters": {
+        "functionCode": "item.json.text = item.binary.data.toString(); return item;"
+      },
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -100,
+        0
+      ],
+      "id": "convert-binary",
+      "name": "Convert Binary to Text"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "For every question I ask, answer from the perspective of the current generation. Include present-day knowledge, technology, culture, and awareness. Write the response in short, clear paragraphs. Keep the tone modern and engaging."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        100,
+        0
+      ],
+      "id": "ai-agent",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "fileName": "/data/output.txt",
+        "dataPropertyName": "output"
+      },
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        300,
+        0
+      ],
+      "id": "write-file",
+      "name": "Write Output File"
+    }
+  ],
+  "connections": {
+    "Read Text File": {
+      "main": [
+        [
+          {
+            "node": "Convert Binary to Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Binary to Text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Write Output File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
